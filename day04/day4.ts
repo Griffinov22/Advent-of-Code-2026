@@ -1,7 +1,8 @@
 import { readTextToArray } from "../helpers/readText.ts";
 import { replaceAt } from "../helpers/stringUtils.ts";
 
-const data = await readTextToArray("./test-input.txt");
+const data = (await readTextToArray("./test-input2.txt"))?.join("");
+// const data = await readTextToArray("./real-input.txt");
 if (!data) throw Error();
 
 // rgbrgbrgbr 3
@@ -11,85 +12,60 @@ if (!data) throw Error();
 // ??b?????   1
 // ???        1
 
-const bruteMinLengthFromFront = (
-  chars: string[],
-  mustFit: string,
-): number | void => {
-  let minCount = 0;
+let instructions = 0;
+[data].forEach((barcode) => {
+  const toTry: string[] = [barcode[0]!];
+  let uniqueChars = Array.from(new Set(barcode));
 
-  const build = (buildStr: string) => {
-    if (
-      buildStr.length > mustFit.length ||
-      (buildStr.length > minCount && minCount !== 0)
-    )
-      return;
-    console.log("raw", mustFit);
-    console.log("buildStr", buildStr);
+  let index = 0;
+  let minLength;
 
-    const repeatTimes = Math.ceil(mustFit.length / (buildStr.length || 1));
-    const repeatedBuild = buildStr.repeat(repeatTimes).slice(0, mustFit.length);
-
-    let filledInQs = mustFit;
-    mustFit.split("").forEach((_, ind) => {
-      if (filledInQs[ind] === "?") {
-        filledInQs = replaceAt(filledInQs, ind, repeatedBuild[ind]!);
-      }
-    });
-    console.log("repeatedBuild", repeatedBuild);
-    console.log("filledInQs", filledInQs, "\n");
-
-    if (repeatedBuild === filledInQs) {
-      console.log(`min found ${buildStr}(repeated) === ${filledInQs}`);
-      minCount = buildStr.length;
-      return buildStr.length;
-    }
-
-    for (const char of chars) {
-      build(buildStr + char);
-    }
-  };
-  build("");
-  return minCount;
-};
-
-let accum = 0;
-
-data.forEach((barcode) => {
-  const uniqeChars = Array.from(new Set(barcode));
-  // prettier-ignore
-  if (
-    uniqeChars.length === 1 ||
-    (uniqeChars.length === 2 && 
-      (uniqeChars[0] === "?" || uniqeChars[1] === "?")
-    )
-  ) {
-    console.log('caught')
-    accum += 1;
+  if (uniqueChars.length === 1 && uniqueChars[0] === "?") {
+    console.log("only ?s. Match!");
+    instructions += 1;
     return;
   }
 
-  if (barcode.includes("?")) {
-    const uniqueNoQ: string[] = [];
-    uniqeChars.forEach((char) => char !== "?" && uniqueNoQ.push(char));
+  uniqueChars = uniqueChars.filter((char) => char !== "?");
+  console.log(barcode, `[${uniqueChars}]`);
 
-    const minLength = bruteMinLengthFromFront(uniqueNoQ, barcode);
-    if (minLength) accum += minLength;
-  } else {
-    let rep = "";
-    for (let i = 0; i < barcode.length; i++) {
-      rep += barcode[i];
+  while (toTry.length) {
+    const trying = toTry.shift()!;
+    let c;
 
-      if (
-        rep
-          .repeat(Math.ceil(barcode.length / rep.length))
-          .slice(0, barcode.length) === barcode
-      ) {
-        console.log(`match | ${rep}(repeated) === ${barcode}`);
-        accum += rep.length;
-        break;
-      }
+    if (trying[trying.length - 1] === "?") {
+      uniqueChars.forEach((char) => {
+        toTry.push(trying.substring(0, trying.length - 1) + char);
+      });
+      continue;
+    } else {
+      c = trying;
     }
+
+    const repeated = c
+      ?.repeat(Math.ceil(barcode.length / c.length))
+      .slice(0, barcode.length);
+
+    let repeatedSubstitue = barcode;
+    barcode.split("").forEach((char, ind) => {
+      if (char === "?")
+        repeatedSubstitue = replaceAt(repeatedSubstitue, ind, repeated[ind]!);
+    });
+
+    console.log(`instruction: ${c} (${c.length})`);
+
+    if (repeated === repeatedSubstitue) {
+      console.log("match");
+      minLength = c.length;
+      break;
+    } else {
+      toTry.push(trying + barcode[trying.length]);
+    }
+
+    index++;
   }
+
+  instructions += minLength!;
 });
 
-console.log("instructions:", accum);
+console.log("instructions:", instructions);
