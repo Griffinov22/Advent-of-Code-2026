@@ -218,6 +218,7 @@ for (let y = 0; y < grid.length; y++) {
     newGrid[x][y] = grid[y][x];
   }
 }
+
 await writeGrid(newGrid);
 
 const oneLoc = getNum("1");
@@ -234,4 +235,4 @@ console.log("2026 at", getNum("2026"));
 // 3 at [ 36, 9 ] difference [ 20, 26 ]
 // 2026 at [ 30, 26 ]
 
-// answer is not: 50,26
+// answer is not: 50,52
